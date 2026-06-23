@@ -1,6 +1,7 @@
 # Reading Log
 
 A markdown-first reading log for academic papers, with a tiny built-in web viewer.
+Vibe coded with Claude.
 
 Each paper is one `.md` file with YAML frontmatter at the top. You can read and edit them in any text editor (VS Code, Obsidian, vim, etc.), keep them in git, grep over them — and also browse, search, and filter them through a local web UI.
 
