@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Reading Log — Setup</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root {
+    --bg: #fafaf7;
+    --panel: #ffffff;
+    --text: rgb(55, 53, 47);
+    --muted: rgba(55, 53, 47, 0.65);
+    --tertiary: rgba(55, 53, 47, 0.4);
+    --border: rgba(55, 53, 47, 0.09);
+    --accent: rgb(35, 131, 226);
+    --bg-input: #f1f1ef;
+    --warn-bg: rgb(253, 236, 200);
+    --warn-fg: rgb(117, 85, 43);
+    --ok-bg: rgb(219, 237, 219);
+    --ok-fg: rgb(44, 94, 75);
+    --info-bg: rgb(211, 229, 239);
+    --info-fg: rgb(34, 78, 105);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+    color: var(--text); background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 60px 32px 80px 32px; }
+  .header { text-align: center; margin-bottom: 40px; }
+  .header .emoji { font-size: 48px; line-height: 1; margin-bottom: 16px; }
+  h1 { font-size: 36px; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 8px 0; }
+  .subtitle { color: var(--muted); font-size: 16px; max-width: 52ch; margin: 0 auto; }
+
+  .callout {
+    background: var(--info-bg); color: var(--info-fg);
+    padding: 14px 18px; border-radius: 6px;
+    margin-bottom: 36px; font-size: 14px;
+  }
+  .callout strong { font-weight: 600; }
+
+  .plan-title {
+    font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--text); font-weight: 600;
+    margin: 32px 0 10px 0;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .plan-title .badge {
+    background: var(--accent); color: white;
+    padding: 1px 7px; border-radius: 3px;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.04em;
+  }
+  .plan-title .badge.secondary { background: var(--bg-input); color: var(--muted); }
+
+  .step {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; padding: 22px 26px;
+    margin-bottom: 14px;
+    display: grid; grid-template-columns: 32px 1fr; gap: 16px;
+    align-items: start;
+  }
+  .step .num {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--accent); color: white;
+    font-weight: 600; font-size: 13px;
+    display: flex; align-items: center; justify-content: center;
+    margin-top: 2px;
+  }
+  .plan-b .step .num { background: var(--muted); }
+  .step h3 { margin: 0 0 6px 0; font-size: 17px; font-weight: 600; }
+  .step p { margin: 0 0 10px 0; color: var(--text); font-size: 14.5px; }
+  .step .hint { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .step code {
+    background: var(--bg-input); padding: 1px 6px; border-radius: 3px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.9em;
+  }
+  .step pre {
+    background: #1f1f1f; color: #f4f4f4;
+    padding: 12px 16px; border-radius: 6px;
+    overflow-x: auto; margin: 8px 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px; line-height: 1.55;
+  }
+
+  .diagram {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    background: var(--bg-input); padding: 14px 16px;
+    border-radius: 6px; margin: 12px 0 4px 0;
+    font-size: 13px;
+  }
+  .diagram .icon {
+    width: 28px; height: 28px;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 5px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0;
+  }
+  .diagram .arrow { color: var(--tertiary); font-size: 18px; }
+  .diagram .label { color: var(--muted); flex-shrink: 0; }
+  .diagram .label strong { color: var(--text); font-weight: 600; }
+
+  .success {
+    margin-top: 36px;
+    background: var(--ok-bg); color: var(--ok-fg);
+    padding: 18px 22px; border-radius: 8px;
+    text-align: center;
+  }
+  .success .emoji { font-size: 24px; margin-right: 8px; }
+  .success strong { font-weight: 600; }
+  .success p { margin: 6px 0 0 0; font-size: 14px; opacity: 0.9; }
+
+  details {
+    margin-top: 28px; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 14px 18px; font-size: 14px;
+  }
+  details summary { cursor: pointer; font-weight: 600; color: var(--muted); list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::before { content: "▸"; margin-right: 8px; color: var(--tertiary); }
+  details[open] summary::before { content: "▾"; }
+  details[open] { padding-bottom: 18px; }
+  details ul { padding-left: 20px; margin: 12px 0 0 0; }
+  details li { margin: 6px 0; line-height: 1.5; }
+  details code { background: var(--bg-input); padding: 1px 6px; border-radius: 3px;
+                 font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em; }
+
+  .divider {
+    text-align: center; margin: 36px 0 0 0;
+    color: var(--tertiary); font-size: 12px;
+    text-transform: uppercase; letter-spacing: 0.12em;
+  }
+  .divider::before, .divider::after {
+    content: ""; display: inline-block;
+    width: 40px; height: 1px; background: var(--border);
+    vertical-align: middle; margin: 0 12px;
+  }
+
+  .footer { text-align: center; color: var(--tertiary); font-size: 12px; margin-top: 56px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div class="emoji">📚</div>
+    <h1>Welcome to your reading log</h1>
+    <div class="subtitle">There are three ways to launch it. The first one is the most reliable — try it first.</div>
+  </div>
+
+  <div class="callout">
+    <strong>Heads up:</strong> macOS blocks apps it didn't get from the App Store. The instructions below get past that. Pick the path that works for you and you'll only need to do it once.
+  </div>
+
+  <!-- =================================================================
+       PLAN A: Terminal one-liner (works on every macOS, no Gatekeeper)
+       ================================================================= -->
+  <div class="plan-title">
+    <span class="badge">Easiest</span>
+    Plan A &mdash; Launch from Terminal
+  </div>
+
+  <div class="step">
+    <div class="num">1</div>
+    <div>
+      <h3>Open Terminal</h3>
+      <p>Press <code>⌘ Space</code>, type <strong>Terminal</strong>, press Return. (Or find it in <em>Applications → Utilities → Terminal</em>.)</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="num">2</div>
+    <div>
+      <h3>Type this, then drag the folder in</h3>
+      <p>In the Terminal window, type these four characters exactly (don't forget the trailing space):</p>
+      <pre>cd </pre>
+      <p>Now switch to Finder, find the <code>reading-log</code> folder, and <strong>drag it onto the Terminal window</strong>. Terminal pastes the folder's path for you. Your line should look something like:</p>
+      <pre>cd /Users/yourname/Downloads/reading-log</pre>
+      <p>Press Return.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="num">3</div>
+    <div>
+      <h3>Paste this and press Return</h3>
+      <pre>python3 server.py --open --lan</pre>
+      <p class="hint">Your browser opens to the reading log. To stop the server later, click back in the Terminal window and press <code>Ctrl-C</code> (or just close the window).</p>
+    </div>
+  </div>
+
+  <div class="success">
+    <span class="emoji">✓</span><strong>That's it.</strong>
+    <p>Bookmark <code>http://127.0.0.1:8000</code> in your browser. Next time, you only need step 1 (Terminal), step 2 (cd to the folder), and step 3 (run the command).</p>
+  </div>
+
+  <div class="divider">if Plan A worked, you can stop reading</div>
+
+  <!-- =================================================================
+       PLAN B: Double-click .command (old macOS / quick once approved)
+       ================================================================= -->
+  <div class="plan-title plan-b">
+    <span class="badge secondary">If you prefer</span>
+    Plan B &mdash; Double-click <code>start.command</code> once
+  </div>
+
+  <div class="step">
+    <div class="num">1</div>
+    <div>
+      <h3>Right-click <code>start.command</code></h3>
+      <p>In Finder, find <code>start.command</code> inside the <code>reading-log</code> folder. <strong>Don't double-click</strong> the first time. Right-click it (or hold <code>Control</code> and click), then choose <strong>Open</strong>.</p>
+      <div class="diagram">
+        <span class="icon">⚙️</span>
+        <span class="label"><strong>start.command</strong></span>
+        <span class="arrow">›</span>
+        <span class="label">right-click</span>
+        <span class="arrow">›</span>
+        <span class="label"><strong>Open</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="num">2</div>
+    <div>
+      <h3>Click <strong>Open</strong> in the dialog (if it appears)</h3>
+      <p>macOS may pop up a warning. Look for an <strong>Open</strong> button and click it. A normal double-click only shows Cancel; right-click + Open is what reveals the Open button.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="num">3</div>
+    <div>
+      <h3>If the dialog only says "Cancel" / "Move to Trash"…</h3>
+      <p>You're on macOS Sequoia (15.x) where Apple removed the right-click shortcut. Use <strong>Plan C</strong> below.</p>
+    </div>
+  </div>
+
+  <div class="divider">or, on newer macOS</div>
+
+  <!-- =================================================================
+       PLAN C: macOS Sequoia Privacy & Security path
+       ================================================================= -->
+  <div class="plan-title plan-b">
+    <span class="badge secondary">macOS Sequoia (15+)</span>
+    Plan C &mdash; Allow it from System Settings
+  </div>
+
+  <div class="step">
+    <div class="num">1</div>
+    <div>
+      <h3>Double-click <code>start.command</code> once</h3>
+      <p>It will be blocked. That's expected. Click <strong>Done</strong> on the warning dialog.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="num">2</div>
+    <div>
+      <h3>Open System Settings → Privacy &amp; Security</h3>
+      <p>Apple menu → System Settings → <strong>Privacy &amp; Security</strong> (scroll down on the left sidebar).</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="num">3</div>
+    <div>
+      <h3>Scroll to "Security" and click <strong>Open Anyway</strong></h3>
+      <p>Near the bottom, you'll see a line like:</p>
+      <div class="diagram">
+        <span class="label"><strong>"start.command" was blocked to protect your Mac.</strong></span>
+        <span class="arrow">›</span>
+        <span class="label"><strong>[ Open Anyway ]</strong></span>
+      </div>
+      <p>Click <strong>Open Anyway</strong>, enter your Mac password to confirm, then on the next warning click <strong>Open</strong>.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="num">4</div>
+    <div>
+      <h3>Done</h3>
+      <p>macOS now remembers your approval. From now on, double-clicking <code>start.command</code> just works.</p>
+    </div>
+  </div>
+
+  <details>
+    <summary>It still doesn't work &mdash; help me debug</summary>
+    <ul>
+      <li>
+        <strong>"python3: command not found"</strong> &mdash; install Python from
+        <a href="https://www.python.org/downloads/" target="_blank" rel="noopener">python.org/downloads</a>.
+        Restart Terminal afterward and try again.
+      </li>
+      <li>
+        <strong>Nothing happens / Finder beeps</strong> when you double-click <code>start.command</code>
+        &mdash; the executable bit was stripped during file transfer (zip tools sometimes do this). Use Plan A,
+        or in Terminal run: <code>chmod +x &lt;path-to-folder&gt;/start.command</code>
+      </li>
+      <li>
+        <strong>"Operation not permitted"</strong> &mdash; macOS quarantined the file. In Terminal:
+        <code>xattr -d com.apple.quarantine &lt;path-to-folder&gt;/start.command</code>
+      </li>
+      <li>
+        <strong>Port 8000 is in use</strong> &mdash; the server auto-picks the next free port. Your browser opens to the right URL automatically; check the line that says <code>Reading Log running at...</code> in Terminal.
+      </li>
+      <li>
+        <strong>You're on Windows or Linux</strong> &mdash; <code>start.command</code> is macOS-only. The Terminal approach (Plan A) works on Linux too. On Windows: open a PowerShell or Command Prompt, <code>cd</code> into the folder, run <code>python server.py --open</code>.
+      </li>
+      <li>
+        <strong>The server starts, but the browser doesn't open</strong> &mdash; manually go to <code>http://127.0.0.1:8000</code> in your browser.
+      </li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>Why is this so annoying?</summary>
+    <p style="margin-top:10px;">macOS Gatekeeper blocks any script or app that wasn't either downloaded from the App Store or signed by a registered Apple Developer ($99/year). It treats your reading log &mdash; a tiny ~15 KB Python file &mdash; the same as any potentially-malicious download. The Terminal route bypasses Gatekeeper because Terminal doesn't ask LaunchServices to open the file; it just executes a path you typed.</p>
+    <p>This isn't unique to this project &mdash; every tool you install without going through the App Store hits the same wall.</p>
+  </details>
+
+  <div class="footer">You can close this page now. Open Terminal and follow Plan A. →</div>
+</div>
+</body>
+</html>

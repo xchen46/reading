@@ -1,0 +1,1710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Reading Log</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+  :root {
+    /* Notion-inspired palette */
+    --bg-main:        #ffffff;
+    --bg-sidebar:     #f7f6f3;
+    --bg-input:       #f1f1ef;
+    --bg-hover:       rgba(55, 53, 47, 0.06);
+    --bg-hover-strong:rgba(55, 53, 47, 0.09);
+    --bg-active:      rgba(35, 131, 226, 0.07);
+
+    --text-primary:   rgb(55, 53, 47);
+    --text-secondary: rgba(55, 53, 47, 0.65);
+    --text-tertiary:  rgba(55, 53, 47, 0.4);
+
+    --border:         rgba(55, 53, 47, 0.09);
+    --border-strong:  rgba(55, 53, 47, 0.16);
+
+    --accent:         rgb(35, 131, 226);
+    --accent-hover:   rgb(28, 110, 192);
+    --star:           #d29c50;
+    --danger:         rgb(212, 76, 71);
+
+    --shadow-modal: rgba(15, 15, 15, 0.05) 0px 0px 0px 1px,
+                    rgba(15, 15, 15, 0.1) 0px 3px 6px,
+                    rgba(15, 15, 15, 0.2) 0px 9px 24px;
+
+    --font-text: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Helvetica, "Apple Color Emoji", Arial, sans-serif;
+    --font-mono: "SF Mono", ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    font-family: var(--font-text);
+    color: var(--text-primary);
+    background: var(--bg-main);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: "ss01", "cv11";
+  }
+  ::selection { background: rgba(35, 131, 226, 0.2); }
+
+  /* ============================================================
+     Layout
+     ============================================================ */
+  .app { display: grid; grid-template-columns: 280px 1fr; height: 100vh; }
+
+  /* ============================================================
+     Sidebar
+     ============================================================ */
+  .sidebar {
+    background: var(--bg-sidebar);
+    display: flex; flex-direction: column; min-width: 0;
+    border-right: 1px solid var(--border);
+  }
+  .sidebar-header { padding: 18px 14px 10px 14px; }
+  .sidebar-header h1 {
+    font-size: 14px; margin: 0 0 14px 0; font-weight: 600;
+    color: var(--text-secondary);
+    display: flex; align-items: center; gap: 8px;
+    letter-spacing: 0.01em;
+  }
+  .sidebar-header h1 .icon { font-size: 18px; }
+
+  .new-btn {
+    width: 100%; padding: 8px 10px;
+    font-size: 13px; font-weight: 500;
+    background: transparent; color: var(--text-secondary);
+    border: none; border-radius: 4px;
+    cursor: pointer; text-align: left;
+    display: flex; align-items: center; gap: 6px;
+    transition: background 80ms ease;
+    margin-bottom: 4px;
+    font-family: inherit;
+  }
+  .new-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .new-btn .plus {
+    display: inline-block; width: 18px; height: 18px;
+    border-radius: 3px; background: var(--bg-hover);
+    color: var(--text-secondary); text-align: center; line-height: 18px;
+    font-size: 14px; font-weight: 600;
+  }
+  .new-btn:hover .plus { background: var(--bg-hover-strong); color: var(--text-primary); }
+
+  .toolbar { padding: 0 14px 10px 14px; display: flex; flex-direction: column; gap: 4px; }
+  .search, .filter {
+    width: 100%; padding: 6px 8px; font-size: 13px;
+    border: 1px solid transparent; border-radius: 4px;
+    background: var(--bg-input);
+    color: var(--text-primary);
+    font-family: inherit;
+    transition: background 80ms ease, border-color 80ms ease;
+  }
+  .search::placeholder { color: var(--text-tertiary); }
+  .search:focus, .filter:focus {
+    outline: none; background: var(--bg-main);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(35, 131, 226, 0.15);
+  }
+  .filter {
+    appearance: none; -webkit-appearance: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'><path fill='rgba(55,53,47,0.45)' d='M3 4.5l3 3 3-3z'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    background-size: 12px;
+    padding-right: 24px;
+  }
+
+  .stats {
+    font-size: 11px; color: var(--text-tertiary);
+    padding: 6px 16px 10px 16px;
+    text-transform: uppercase; letter-spacing: 0.06em;
+    font-weight: 500;
+  }
+  .paper-list { flex: 1; overflow-y: auto; padding: 0 8px 16px 8px; }
+  .paper-list .empty {
+    padding: 24px 16px; text-align: center;
+    color: var(--text-tertiary); font-size: 13px; line-height: 1.5;
+  }
+  .paper-list .empty code {
+    background: var(--bg-input); padding: 1px 5px; border-radius: 3px;
+    font-family: var(--font-mono); font-size: 11px;
+  }
+
+  .paper-item {
+    padding: 6px 8px; margin-bottom: 1px;
+    border-radius: 4px; cursor: pointer;
+    transition: background 60ms ease;
+    display: flex; gap: 8px; align-items: flex-start;
+  }
+  .paper-item:hover { background: var(--bg-hover); }
+  .paper-item.active { background: var(--bg-hover-strong); }
+  .paper-item .item-icon {
+    flex-shrink: 0;
+    width: 18px; height: 18px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-tertiary); font-size: 14px;
+    margin-top: 1px;
+  }
+  .paper-item .item-body { flex: 1; min-width: 0; }
+  .paper-item .title {
+    font-weight: 500; font-size: 14px; line-height: 1.35;
+    color: var(--text-primary);
+    overflow: hidden; text-overflow: ellipsis;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  }
+  .paper-item .meta {
+    font-size: 11px; color: var(--text-tertiary);
+    margin-top: 3px;
+    display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+  }
+  .paper-item .meta .stars { color: var(--star); letter-spacing: 0.5px; }
+
+  /* ============================================================
+     Pills / tags / badges
+     ============================================================ */
+  .pill {
+    display: inline-flex; align-items: center;
+    font-size: 11px; font-weight: 500;
+    padding: 1px 7px; border-radius: 3px;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+  .pill.status-to-read   { background: rgb(227,226,224); color: rgb(50,48,44); }
+  .pill.status-skimmed   { background: rgb(211,229,239); color: rgb(24,51,71); }
+  .pill.status-read      { background: rgb(219,237,219); color: rgb(28,56,41); }
+  .pill.status-deep-read { background: rgb(232,222,238); color: rgb(73,41,112); }
+
+  /* ============================================================
+     Main content
+     ============================================================ */
+  .content { overflow-y: auto; }
+  .content-inner { max-width: 760px; margin: 0 auto; padding: 80px 60px 120px 60px; }
+  .content .placeholder {
+    color: var(--text-tertiary); margin-top: 80px;
+    text-align: center; font-size: 14px; line-height: 1.6;
+  }
+  .content .placeholder .big { font-size: 36px; margin-bottom: 8px; opacity: 0.6; }
+
+  .summary-bar {
+    border-bottom: 1px solid var(--border);
+    padding: 60px 60px 28px 60px;
+    max-width: 880px; margin: 0 auto;
+  }
+  .summary-bar h2 {
+    margin: 0 0 4px 0; font-size: 28px; font-weight: 700;
+    letter-spacing: -0.02em; color: var(--text-primary);
+  }
+  .summary-bar p {
+    margin: 0; color: var(--text-secondary); font-size: 14px;
+    line-height: 1.5; max-width: 56ch;
+  }
+  .summary-bar p code {
+    background: var(--bg-input); padding: 1px 5px; border-radius: 3px;
+    font-family: var(--font-mono); font-size: 12.5px;
+  }
+  .summary-stats {
+    display: flex; gap: 26px; margin-top: 22px; flex-wrap: wrap;
+  }
+  .summary-stats .stat { font-size: 12px; color: var(--text-tertiary); }
+  .summary-stats .stat strong {
+    display: block; font-size: 22px; font-weight: 600;
+    color: var(--text-primary); margin-bottom: 2px;
+    letter-spacing: -0.01em;
+  }
+
+  /* Paper view */
+  .paper-view {
+    max-width: 880px; margin: 0 auto;
+    padding: 56px 60px 120px 60px; position: relative;
+  }
+  .paper-view .title-row {
+    display: flex; align-items: flex-start; gap: 16px;
+    margin-bottom: 14px;
+  }
+  .paper-view h1 {
+    flex: 1; margin: 0;
+    font-size: 38px; font-weight: 700;
+    line-height: 1.2; letter-spacing: -0.02em;
+    color: var(--text-primary);
+  }
+  .paper-view .meta-row {
+    display: flex; flex-wrap: wrap; gap: 14px;
+    color: var(--text-secondary); font-size: 13px;
+    margin-bottom: 10px; align-items: center;
+  }
+  .paper-view .meta-row .authors { color: var(--text-primary); font-weight: 500; }
+  .paper-view .meta-row .dot {
+    width: 3px; height: 3px; border-radius: 50%;
+    background: var(--text-tertiary); flex-shrink: 0;
+  }
+  .paper-view .meta-row a { color: var(--accent); text-decoration: none; }
+  .paper-view .meta-row a:hover { text-decoration: underline; }
+  .paper-view .meta-row .stars { color: var(--star); letter-spacing: 0.5px; }
+  .paper-view .tag-row {
+    display: flex; flex-wrap: wrap; gap: 4px;
+    margin-top: 4px; margin-bottom: 36px;
+  }
+
+  .edit-btn {
+    flex-shrink: 0;
+    padding: 5px 11px; font-size: 13px; font-weight: 500;
+    background: transparent; color: var(--text-secondary);
+    border: 1px solid var(--border-strong); border-radius: 4px;
+    cursor: pointer; font-family: inherit;
+    transition: background 80ms ease;
+    margin-top: 8px;
+  }
+  .edit-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+  /* Markdown body */
+  .paper-body { font-size: 16px; line-height: 1.65; color: var(--text-primary); }
+  .paper-body > *:first-child { margin-top: 0; }
+  .paper-body h1 {
+    font-size: 28px; font-weight: 700; letter-spacing: -0.02em;
+    margin: 36px 0 8px 0; line-height: 1.2;
+  }
+  .paper-body h1:first-child { display: none; } /* title already shown above */
+  .paper-body h2 {
+    font-size: 20px; font-weight: 600; letter-spacing: -0.01em;
+    margin: 30px 0 4px 0; line-height: 1.3;
+  }
+  .paper-body h3 {
+    font-size: 16px; font-weight: 600;
+    margin: 20px 0 4px 0;
+  }
+  .paper-body p { margin: 6px 0 12px 0; }
+  .paper-body ul, .paper-body ol { padding-left: 22px; margin: 6px 0 14px 0; }
+  .paper-body li { margin: 4px 0; line-height: 1.6; }
+  .paper-body blockquote {
+    border-left: 3px solid var(--border-strong);
+    margin: 14px 0; padding: 2px 16px;
+    color: var(--text-primary);
+    font-style: normal;
+  }
+  .paper-body code {
+    background: rgba(135, 131, 120, 0.15); color: #eb5757;
+    padding: 1px 5px; border-radius: 3px;
+    font-family: var(--font-mono); font-size: 0.88em;
+  }
+  .paper-body pre {
+    background: var(--bg-input); padding: 14px 16px;
+    border-radius: 4px; overflow-x: auto;
+    margin: 14px 0;
+  }
+  .paper-body pre code { background: none; color: inherit; padding: 0; }
+  .paper-body a { color: var(--accent); text-decoration: underline; text-decoration-color: var(--border-strong); }
+  .paper-body a:hover { text-decoration-color: var(--accent); }
+  .paper-body hr { border: none; border-top: 1px solid var(--border); margin: 28px 0; }
+  .paper-body strong { font-weight: 600; }
+
+  /* ============================================================
+     Modal
+     ============================================================ */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15, 15, 15, 0.35);
+    display: none; align-items: flex-start; justify-content: center; z-index: 100;
+    padding: 80px 20px 40px 20px; overflow-y: auto;
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--bg-main); border-radius: 8px; width: 620px; max-width: 100%;
+    padding: 28px 32px 24px 32px;
+    box-shadow: var(--shadow-modal);
+    animation: modalIn 140ms ease;
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .modal h2 {
+    margin: 0 0 6px 0;
+    font-size: 22px; font-weight: 700; letter-spacing: -0.01em;
+  }
+  .modal .modal-sub {
+    color: var(--text-tertiary); font-size: 13px; margin-bottom: 22px;
+  }
+  .modal label {
+    display: block; font-size: 12px; font-weight: 500;
+    color: var(--text-secondary);
+    margin: 14px 0 4px 0;
+    text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .modal input, .modal select, .modal textarea {
+    width: 100%; padding: 8px 10px; font-size: 14px;
+    border: 1px solid transparent; border-radius: 4px;
+    background: var(--bg-input);
+    color: var(--text-primary);
+    font-family: inherit;
+    transition: background 80ms ease, border-color 80ms ease;
+  }
+  .modal input:focus, .modal select:focus, .modal textarea:focus {
+    outline: none; background: var(--bg-main);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(35, 131, 226, 0.15);
+  }
+  .modal textarea { resize: vertical; min-height: 70px; line-height: 1.55; }
+  .modal #f-body { font-family: var(--font-mono); font-size: 12.5px; line-height: 1.55; }
+  .modal .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .modal .hint { font-size: 11px; color: var(--text-tertiary); margin-top: 4px; line-height: 1.4; }
+  .modal .actions {
+    display: flex; gap: 8px; justify-content: flex-end;
+    margin-top: 28px; padding-top: 18px;
+    border-top: 1px solid var(--border);
+  }
+  .btn {
+    padding: 7px 16px; font-size: 13.5px; font-weight: 500;
+    border-radius: 4px; cursor: pointer;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-main);
+    color: var(--text-primary);
+    font-family: inherit;
+    transition: background 80ms ease;
+  }
+  .btn:hover { background: var(--bg-hover); }
+  .btn.primary {
+    background: var(--accent); color: white; border-color: var(--accent);
+    font-weight: 500;
+  }
+  .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn.primary:disabled { background: var(--text-tertiary); border-color: var(--text-tertiary); cursor: not-allowed; }
+  .form-error {
+    color: var(--danger); font-size: 12.5px; margin-top: 14px;
+    min-height: 18px; line-height: 1.4;
+  }
+  .quick-add-row {
+    display: flex; gap: 8px;
+  }
+  .quick-add-row input { flex: 1; }
+  .quick-add-row button { flex-shrink: 0; }
+  #quick-add-status.ok { color: rgb(44, 94, 75); }
+  #quick-add-status.err { color: var(--danger); }
+  #quick-add-status.loading { color: var(--text-secondary); }
+  .delete-btn {
+    flex-shrink: 0;
+    padding: 5px 11px; font-size: 13px; font-weight: 500;
+    background: transparent; color: var(--danger);
+    border: 1px solid var(--border-strong); border-radius: 4px;
+    cursor: pointer; font-family: inherit;
+    transition: background 80ms ease;
+    margin-top: 8px;
+  }
+  .delete-btn:hover { background: rgba(212, 76, 71, 0.08); border-color: var(--danger); }
+
+  /* Settings drawer in the sidebar footer */
+  .sidebar-footer {
+    border-top: 1px solid var(--border);
+    padding: 10px 14px 14px 14px;
+    background: var(--bg-sidebar);
+  }
+  .settings-toggle {
+    display: flex; align-items: center; justify-content: space-between;
+    cursor: pointer; padding: 6px 8px; border-radius: 4px;
+    font-size: 12px; color: var(--text-secondary);
+    transition: background 80ms ease;
+  }
+  .settings-toggle:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .settings-toggle .gear { font-size: 13px; opacity: 0.7; }
+  .settings-toggle.open { color: var(--text-primary); }
+
+  .settings-panel {
+    display: none;
+    margin-top: 8px; padding: 10px 8px;
+    background: var(--bg-main); border: 1px solid var(--border);
+    border-radius: 4px;
+  }
+  .settings-panel.open { display: block; }
+  .settings-panel label {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12.5px; color: var(--text-primary);
+    cursor: pointer; margin-bottom: 6px;
+  }
+  .settings-panel label input[type=checkbox] {
+    width: 14px; height: 14px; margin: 0;
+  }
+  .settings-panel .ai-detail { font-size: 11px; color: var(--text-tertiary); line-height: 1.45; margin-top: 4px; }
+  .settings-panel .ai-model-row { margin-top: 8px; display: none; }
+  .settings-panel.ai-on .ai-model-row { display: block; }
+  .settings-panel .ai-model-row input {
+    width: 100%; padding: 5px 7px; font-size: 12px;
+    border: 1px solid var(--border); border-radius: 3px;
+    font-family: var(--font-mono); background: var(--bg-main);
+  }
+  .settings-panel .ai-status {
+    font-size: 11px; margin-top: 6px; color: var(--text-tertiary);
+  }
+  .settings-panel .ai-status.ok  { color: rgb(44, 94, 75); }
+  .settings-panel .ai-status.err { color: var(--danger); }
+
+  /* AI summarize button (small, subtle) */
+  .ai-btn {
+    background: transparent;
+    border: 1px dashed var(--border-strong);
+    border-radius: 4px;
+    padding: 4px 10px;
+    font-size: 12px; font-weight: 500;
+    color: var(--text-secondary);
+    cursor: pointer; font-family: inherit;
+    display: inline-flex; align-items: center; gap: 5px;
+    transition: background 80ms ease, color 80ms ease;
+  }
+  .ai-btn:hover { background: var(--bg-hover); color: var(--text-primary); border-style: solid; }
+  .ai-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .ai-btn .spark { font-size: 11px; }
+
+  /* PDF area */
+  .pdf-area {
+    margin-top: 28px; padding: 14px 16px;
+    border: 1px solid var(--border); border-radius: 6px;
+    background: var(--bg-sidebar);
+  }
+  .pdf-area .row {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .pdf-area .label {
+    font-size: 13px; font-weight: 500; color: var(--text-primary);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .pdf-area .label .pdf-icon { font-size: 16px; }
+  .pdf-area .small { font-size: 12px; color: var(--text-tertiary); }
+  .pdf-area .file-label {
+    cursor: pointer; padding: 5px 12px; font-size: 12.5px; font-weight: 500;
+    border: 1px solid var(--border-strong); border-radius: 4px;
+    background: var(--bg-main); color: var(--text-primary);
+    transition: background 80ms ease;
+  }
+  .pdf-area .file-label:hover { background: var(--bg-hover); }
+  .pdf-area input[type=file] { display: none; }
+  .pdf-area .pdf-action-btn {
+    padding: 5px 10px; font-size: 12px; font-weight: 500;
+    border: 1px solid var(--border-strong); border-radius: 4px;
+    background: var(--bg-main); color: var(--text-primary);
+    cursor: pointer; font-family: inherit;
+  }
+  .pdf-area .pdf-action-btn.danger { color: var(--danger); }
+  .pdf-area .pdf-action-btn:hover { background: var(--bg-hover); }
+  .pdf-embed-wrap {
+    margin-top: 12px; height: 600px; max-height: 80vh;
+    border: 1px solid var(--border); border-radius: 4px;
+    overflow: hidden;
+    display: none;
+  }
+  .pdf-embed-wrap.open { display: block; }
+  .pdf-embed-wrap embed, .pdf-embed-wrap iframe {
+    width: 100%; height: 100%; border: none; display: block;
+  }
+  @media (max-width: 760px) {
+    .pdf-embed-wrap { height: 500px; }
+  }
+
+  /* ============================================================
+     Scrollbar polish
+     ============================================================ */
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(55, 53, 47, 0.15); border-radius: 6px; border: 2px solid transparent; background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(55, 53, 47, 0.3); background-clip: padding-box; border: 2px solid transparent; }
+
+  /* ============================================================
+     Mobile menu (hamburger)
+     ============================================================ */
+  .mobile-bar {
+    display: none;
+    position: sticky; top: 0; z-index: 10;
+    background: var(--bg-main); border-bottom: 1px solid var(--border);
+    padding: 10px 16px;
+    align-items: center; gap: 12px;
+  }
+  .mobile-bar h1 {
+    margin: 0; font-size: 15px; font-weight: 600;
+    color: var(--text-secondary);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .menu-btn {
+    background: var(--bg-input); border: none; border-radius: 6px;
+    width: 36px; height: 36px;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; color: var(--text-primary);
+    padding: 0;
+  }
+  .menu-btn svg { width: 18px; height: 18px; }
+  .menu-btn:active { background: var(--bg-hover-strong); }
+
+  /* ============================================================
+     Responsive: phone & tablet
+     ============================================================ */
+  @media (max-width: 760px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr; }
+    .mobile-bar { display: flex; }
+    .sidebar {
+      max-height: 0; overflow: hidden;
+      border-right: none; border-bottom: 1px solid var(--border);
+      transition: max-height 220ms ease;
+    }
+    .sidebar.open { max-height: 70vh; }
+    .summary-bar { padding: 24px 20px 20px 20px; }
+    .summary-bar h2 { font-size: 24px; }
+    .summary-stats { gap: 16px; }
+    .summary-stats .stat strong { font-size: 18px; }
+    .paper-view { padding: 28px 20px 80px 20px; }
+    .paper-view h1 { font-size: 26px; }
+    .paper-view .title-row { flex-wrap: wrap; }
+    .paper-body { font-size: 15px; }
+    .paper-body h1 { font-size: 22px; }
+    .paper-body h2 { font-size: 18px; }
+
+    /* Bigger tap targets in the sidebar & filters */
+    .paper-item { padding: 10px 12px; }
+    .paper-item .title { font-size: 15px; }
+    .search, .filter { padding: 10px 12px; font-size: 15px; }
+    .new-btn { padding: 12px 10px; font-size: 14px; }
+    .new-btn .plus { width: 22px; height: 22px; line-height: 22px; font-size: 16px; }
+    .edit-btn, .delete-btn { padding: 8px 14px; font-size: 14px; }
+
+    /* Modal becomes nearly full-screen on phone */
+    .modal-backdrop { padding: 0; align-items: stretch; }
+    .modal {
+      width: 100%; height: 100%; max-width: none;
+      border-radius: 0; padding: 20px 18px 24px 18px;
+      animation: none;
+    }
+  }
+  @media (max-width: 480px) {
+    .summary-bar { padding: 18px 16px; }
+    .summary-bar p { font-size: 13px; }
+    .modal h2 { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="mobile-bar">
+    <button id="menu-btn" class="menu-btn" aria-label="Toggle paper list">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <line x1="3" y1="6" x2="17" y2="6"/>
+        <line x1="3" y1="10" x2="17" y2="10"/>
+        <line x1="3" y1="14" x2="17" y2="14"/>
+      </svg>
+    </button>
+    <h1>📚 Reading Log</h1>
+  </div>
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <h1><span class="icon">📚</span> Reading Log</h1>
+      <button id="new-btn" class="new-btn"><span class="plus">+</span> New paper</button>
+    </div>
+    <div class="toolbar">
+      <input id="search" class="search" placeholder="Search..." />
+      <select id="filter-status" class="filter">
+        <option value="">All statuses</option>
+        <option value="to-read">to-read</option>
+        <option value="skimmed">skimmed</option>
+        <option value="read">read</option>
+        <option value="deep-read">deep-read</option>
+      </select>
+      <select id="filter-tag" class="filter">
+        <option value="">All tags</option>
+      </select>
+      <select id="sort" class="filter">
+        <option value="date_read_desc">Recently read</option>
+        <option value="date_added_desc">Recently added</option>
+        <option value="year_desc">Year (newest)</option>
+        <option value="year_asc">Year (oldest)</option>
+        <option value="rating_desc">Rating (high→low)</option>
+        <option value="title_asc">Title (A→Z)</option>
+      </select>
+    </div>
+    <div id="stats" class="stats"></div>
+    <div id="paper-list" class="paper-list"></div>
+    <div class="sidebar-footer">
+      <div class="settings-toggle" id="settings-toggle">
+        <span><span class="gear">⚙</span> Settings</span>
+        <span id="settings-chevron">▸</span>
+      </div>
+      <div class="settings-panel" id="settings-panel">
+        <label>
+          <input type="checkbox" id="ai-enabled" />
+          Enable AI summaries (Ollama)
+        </label>
+        <div class="ai-detail">
+          Uses a local LLM running on your Mac. Free, private, no API key.
+          Needs <a href="https://ollama.com" target="_blank" rel="noopener">Ollama</a> installed —
+          <a href="/OLLAMA%20SETUP.html" target="_blank">step-by-step setup guide</a>.
+        </div>
+        <div class="ai-model-row">
+          <label style="display:block; margin-bottom:4px;">Model:</label>
+          <input type="text" id="ai-model" placeholder="llama3.2:3b" />
+          <div class="ai-detail">Pull it once with: <code>ollama pull llama3.2:3b</code></div>
+        </div>
+        <div class="ai-status" id="ai-status"></div>
+        <hr style="border:none; border-top: 1px solid var(--border); margin: 14px 0 10px 0;" />
+        <div style="font-size: 12.5px; color: var(--text-primary); font-weight: 500;">Export</div>
+        <div class="ai-detail" style="margin: 4px 0 6px 0;">
+          Download every paper as a single BibTeX file.
+        </div>
+        <a href="/api/bibtex" download="reading-log.bib"
+           style="display:inline-block; font-size:12px; padding:4px 10px;
+                  border:1px solid var(--border-strong); border-radius:4px;
+                  background:var(--bg-main); color:var(--text-primary);
+                  text-decoration:none;">
+          Download .bib
+        </a>
+      </div>
+    </div>
+  </aside>
+
+  <main class="content">
+    <div class="summary-bar">
+      <h2>Reading log</h2>
+      <p>Every paper is one markdown file. Use <strong>+ New paper</strong> to add one, or drop a <code>.md</code> file into the <code>papers/</code> folder and refresh.</p>
+      <div id="summary-stats" class="summary-stats"></div>
+    </div>
+    <div id="paper-view" class="paper-view">
+      <div class="placeholder">
+        <div class="big">📖</div>
+        <div>Select a paper from the list, or click <strong>+ New paper</strong> to add one.</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- New / edit paper modal -->
+<div id="modal-backdrop" class="modal-backdrop">
+  <form id="paper-form" class="modal" novalidate onsubmit="return submitPaper(event)">
+    <h2 id="modal-title">Add a paper</h2>
+    <div class="modal-sub" id="modal-sub">Fields are optional except title.</div>
+
+    <!-- Quick-add: paste an arXiv or DOI URL and auto-fill the form -->
+    <div id="quick-add-row">
+      <label for="f-quick">Quick add <span style="text-transform:none;font-weight:400;color:var(--text-tertiary);">— paste an arXiv link or DOI</span></label>
+      <div class="quick-add-row">
+        <input id="f-quick" type="text" placeholder="https://arxiv.org/abs/1706.03762  or  10.1038/nature14539" />
+        <button type="button" id="quick-add-btn" class="btn">Fetch</button>
+      </div>
+      <div id="quick-add-status" class="hint" style="min-height:14px;"></div>
+      <div id="quick-add-ai-row" style="display:none; margin-top:4px;">
+        <button type="button" id="quick-add-ai-btn" class="ai-btn"><span class="spark">✨</span> Summarize abstract with AI</button>
+      </div>
+    </div>
+
+    <label for="f-title">Title</label>
+    <input id="f-title" name="title" required placeholder="What's the paper called?" />
+
+    <div class="row2">
+      <div>
+        <label for="f-year">Year</label>
+        <input id="f-year" name="year" type="number" min="1800" max="2100" />
+      </div>
+      <div>
+        <label for="f-venue">Venue</label>
+        <input id="f-venue" name="venue" placeholder="NeurIPS, Nature, arXiv..." />
+      </div>
+    </div>
+
+    <label for="f-authors">Authors</label>
+    <input id="f-authors" name="authors" placeholder="comma-separated" />
+    <div class="hint">e.g. Vaswani, Shazeer, Parmar</div>
+
+    <div class="row2">
+      <div>
+        <label for="f-url">URL</label>
+        <input id="f-url" name="url" type="text" placeholder="https://..." />
+      </div>
+      <div>
+        <label for="f-doi">DOI</label>
+        <input id="f-doi" name="doi" placeholder="10.xxxx/xxxxx" />
+      </div>
+    </div>
+
+    <label for="f-tags">Tags</label>
+    <input id="f-tags" name="tags" placeholder="comma-separated, e.g. transformers, nlp" />
+
+    <div class="row2">
+      <div>
+        <label for="f-status">Status</label>
+        <select id="f-status" name="status">
+          <option value="to-read">to-read</option>
+          <option value="skimmed">skimmed</option>
+          <option value="read">read</option>
+          <option value="deep-read">deep-read</option>
+        </select>
+      </div>
+      <div>
+        <label for="f-rating">Rating</label>
+        <select id="f-rating" name="rating">
+          <option value="0">unrated</option>
+          <option value="1">★</option>
+          <option value="2">★★</option>
+          <option value="3">★★★</option>
+          <option value="4">★★★★</option>
+          <option value="5">★★★★★</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Create-mode fields (shown only when adding a new paper) -->
+    <div id="create-fields">
+      <label for="f-summary">TL;DR</label>
+      <textarea id="f-summary" name="summary" rows="2" placeholder="One sentence in your own words."></textarea>
+
+      <label for="f-notes">Notes <span style="text-transform:none;font-weight:400;color:var(--text-tertiary);">(markdown supported)</span></label>
+      <textarea id="f-notes" name="notes" rows="5"></textarea>
+    </div>
+
+    <!-- Edit-mode field (shown only when editing) -->
+    <div id="edit-fields" style="display: none;">
+      <label for="f-body">Body</label>
+      <textarea id="f-body" name="body" rows="14"></textarea>
+      <div class="hint">Full markdown body. Section headings (## TL;DR, ## Key findings, etc.) are preserved.</div>
+    </div>
+
+    <div id="form-error" class="form-error"></div>
+
+    <div class="actions">
+      <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+      <button type="submit" id="submit-btn" class="btn primary">Add paper</button>
+    </div>
+  </form>
+</div>
+
+<script>
+let PAPERS = [];
+let ACTIVE_SLUG = null;
+let ACTIVE_PAPER = null;
+let EDITING_SLUG = null;
+
+// ============================================================
+// Tag colors (Notion-style pastel palette, deterministic per tag)
+// ============================================================
+const TAG_PALETTE = [
+  { bg: 'rgb(238,224,218)', fg: 'rgb(89,55,33)'  }, // brown
+  { bg: 'rgb(250,222,201)', fg: 'rgb(116,68,43)' }, // orange
+  { bg: 'rgb(253,236,200)', fg: 'rgb(117,85,43)' }, // yellow
+  { bg: 'rgb(219,237,219)', fg: 'rgb(44,94,75)'  }, // green
+  { bg: 'rgb(211,229,239)', fg: 'rgb(34,78,105)' }, // blue
+  { bg: 'rgb(232,222,238)', fg: 'rgb(109,63,109)'}, // purple
+  { bg: 'rgb(245,224,233)', fg: 'rgb(139,49,90)' }, // pink
+  { bg: 'rgb(255,226,221)', fg: 'rgb(110,54,48)' }, // red
+];
+function tagColor(tag) {
+  let h = 0;
+  const s = String(tag);
+  for (let i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+  return TAG_PALETTE[Math.abs(h) % TAG_PALETTE.length];
+}
+function tagPill(tag) {
+  const c = tagColor(tag);
+  return `<span class="pill" style="background:${c.bg};color:${c.fg};">${escapeHtml(tag)}</span>`;
+}
+
+// ============================================================
+// Stars renderer (filled vs muted, no hollow circles)
+// ============================================================
+function starsHtml(rating) {
+  if (!rating) return '';
+  const r = Math.max(0, Math.min(5, parseInt(rating, 10) || 0));
+  return `<span class="stars" aria-label="${r} of 5">${'★'.repeat(r)}<span style="color:var(--text-tertiary);">${'★'.repeat(5 - r)}</span></span>`;
+}
+
+// ============================================================
+// Generic helpers
+// ============================================================
+function asArray(v) {
+  if (Array.isArray(v)) return v;
+  if (v == null || v === '' || v === '[]') return [];
+  return [v];
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => (
+    {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function escapeAttr(s) { return escapeHtml(s); }
+
+// ============================================================
+// Data loading
+// ============================================================
+async function loadPapers() {
+  try {
+    const res = await fetch('/api/papers');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const raw = await res.json();
+    PAPERS = raw.map(p => ({
+      ...p,
+      authors: asArray(p.authors),
+      tags:    asArray(p.tags),
+    }));
+  } catch (e) {
+    document.getElementById('paper-list').innerHTML =
+      '<div class="empty">Could not reach the server. Make sure you ran ' +
+      '<code>python3 server.py</code> and opened <code>http://127.0.0.1:8000</code> ' +
+      '— not the <code>index.html</code> file directly.</div>';
+    return;
+  }
+  populateTagFilter();
+  render();
+  loadStats();
+}
+
+async function loadStats() {
+  try {
+    const res = await fetch('/api/stats');
+    if (!res.ok) return;
+    const s = await res.json();
+    const el = document.getElementById('summary-stats');
+    const by = s.by_status || {};
+    el.innerHTML = `
+      <div class="stat"><strong>${s.total}</strong>total</div>
+      <div class="stat"><strong>${by['to-read']   || 0}</strong>to-read</div>
+      <div class="stat"><strong>${by['skimmed']   || 0}</strong>skimmed</div>
+      <div class="stat"><strong>${by['read']      || 0}</strong>read</div>
+      <div class="stat"><strong>${by['deep-read'] || 0}</strong>deep-read</div>
+      <div class="stat"><strong>${(s.avg_rating || 0).toFixed(1)}</strong>avg rating</div>
+    `;
+  } catch (e) { /* ignore */ }
+}
+
+function populateTagFilter() {
+  const tags = new Set();
+  PAPERS.forEach(p => (p.tags || []).forEach(t => tags.add(t)));
+  const sel = document.getElementById('filter-tag');
+  const current = sel.value;
+  sel.innerHTML = '<option value="">All tags</option>';
+  [...tags].sort().forEach(t => {
+    const opt = document.createElement('option');
+    opt.value = t; opt.textContent = t;
+    sel.appendChild(opt);
+  });
+  sel.value = current;
+}
+
+function filterAndSort() {
+  const q = document.getElementById('search').value.toLowerCase().trim();
+  const status = document.getElementById('filter-status').value;
+  const tag = document.getElementById('filter-tag').value;
+  const sort = document.getElementById('sort').value;
+
+  let list = PAPERS.filter(p => {
+    if (status && p.status !== status) return false;
+    if (tag && !(p.tags || []).includes(tag)) return false;
+    if (q) {
+      const hay = [
+        p.title, ...(p.authors || []), ...(p.tags || []), p.venue, String(p.year)
+      ].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const cmp = (key, asc) => (a, b) => {
+    const av = a[key] ?? '', bv = b[key] ?? '';
+    if (av < bv) return asc ? -1 : 1;
+    if (av > bv) return asc ? 1 : -1;
+    return 0;
+  };
+  if      (sort === 'date_read_desc')  list.sort(cmp('date_read',  false));
+  else if (sort === 'date_added_desc') list.sort(cmp('date_added', false));
+  else if (sort === 'year_desc')       list.sort(cmp('year',       false));
+  else if (sort === 'year_asc')        list.sort(cmp('year',       true));
+  else if (sort === 'rating_desc')     list.sort(cmp('rating',     false));
+  else if (sort === 'title_asc')       list.sort(cmp('title',      true));
+  return list;
+}
+
+function render() {
+  const list = filterAndSort();
+  const root = document.getElementById('paper-list');
+  root.innerHTML = '';
+  if (list.length === 0) {
+    root.innerHTML = '<div class="empty">No papers match. Try clearing filters.</div>';
+  }
+  list.forEach(p => {
+    const el = document.createElement('div');
+    el.className = 'paper-item' + (p.slug === ACTIVE_SLUG ? ' active' : '');
+    el.onclick = () => openPaper(p.slug);
+    const authors = (p.authors || []).slice(0, 1).join(', ') +
+      ((p.authors || []).length > 1 ? ' et al.' : '');
+    const metaBits = [];
+    if (authors) metaBits.push(`<span>${escapeHtml(authors)}</span>`);
+    if (p.year)  metaBits.push(`<span>${p.year}</span>`);
+    if (p.rating) metaBits.push(`<span class="stars">${'★'.repeat(p.rating)}</span>`);
+
+    el.innerHTML = `
+      <div class="item-icon">📄</div>
+      <div class="item-body">
+        <div class="title">${escapeHtml(p.title || '(untitled)')}</div>
+        <div class="meta">${metaBits.join('<span>·</span>')}</div>
+      </div>
+    `;
+    root.appendChild(el);
+  });
+  document.getElementById('stats').textContent =
+    PAPERS.length === 0 ? 'No papers yet' :
+    `${list.length} of ${PAPERS.length}`;
+}
+
+async function openPaper(slug) {
+  ACTIVE_SLUG = slug;
+  render();
+  const res = await fetch('/api/paper/' + encodeURIComponent(slug));
+  const paper = await res.json();
+  ACTIVE_PAPER = paper;
+  const fm = paper.frontmatter || {};
+  const bodyHtml = marked.parse(paper.body || '');
+  const authors = asArray(fm.authors);
+  const authorList = authors.length > 0 ? authors.join(', ') : '';
+
+  const metaBits = [];
+  if (authorList)   metaBits.push(`<span class="authors">${escapeHtml(authorList)}</span>`);
+  if (fm.year)      metaBits.push(`<span>${fm.year}</span>`);
+  if (fm.venue)     metaBits.push(`<span>${escapeHtml(fm.venue)}</span>`);
+  if (fm.url)       metaBits.push(`<a href="${escapeAttr(fm.url)}" target="_blank" rel="noopener">Link</a>`);
+  if (fm.doi)       metaBits.push(`<a href="https://doi.org/${escapeAttr(fm.doi)}" target="_blank" rel="noopener">DOI</a>`);
+  if (fm.status)    metaBits.push(`<span class="pill status-${fm.status}">${fm.status}</span>`);
+  if (fm.rating)    metaBits.push(starsHtml(fm.rating));
+  if (fm.date_read) metaBits.push(`<span>read ${fm.date_read}</span>`);
+
+  const metaRow = metaBits.join('<span class="dot"></span>');
+  const tagsHtml = asArray(fm.tags).map(tagPill).join('');
+
+  const hasPdf = !!paper.has_pdf;
+  const deepDisabled = hasPdf ? '' : 'disabled title="Attach a PDF first"';
+
+  const aiButtons = aiEnabled()
+    ? `<button type="button" class="ai-btn" onclick="summarizeCurrentPaper()" id="ai-summary-btn">
+         <span class="spark">✨</span> Summarize my notes
+       </button>
+       <button type="button" class="ai-btn" onclick="deepSummarizePdf()" id="ai-deep-btn" ${deepDisabled}>
+         <span class="spark">✨</span> Deep summary (from PDF)
+       </button>`
+    : '';
+
+  const pdfAreaHtml = `
+    <div class="pdf-area">
+      <div class="row">
+        <div class="label">
+          <span class="pdf-icon">📄</span>
+          ${hasPdf ? 'PDF attached' : 'No PDF attached'}
+        </div>
+        ${hasPdf
+          ? `<button class="pdf-action-btn" onclick="togglePdfView()" id="pdf-toggle-btn">Show PDF</button>
+             <a class="pdf-action-btn" href="/api/paper/${encodeURIComponent(slug)}/pdf" target="_blank" rel="noopener">Open in new tab</a>
+             <label class="file-label">Replace<input type="file" accept="application/pdf" onchange="uploadPdf(event)"/></label>
+             <button class="pdf-action-btn danger" onclick="deletePdf()">Remove</button>`
+          : `<label class="file-label">Upload a PDF<input type="file" accept="application/pdf" onchange="uploadPdf(event)"/></label>
+             <span class="small">Drop a PDF here too &mdash; or click the button. Max ${(100)} MB.</span>`
+        }
+        <span id="pdf-status" class="small"></span>
+      </div>
+      <div id="pdf-embed-wrap" class="pdf-embed-wrap">
+        ${hasPdf ? `<embed src="/api/paper/${encodeURIComponent(slug)}/pdf#view=FitH" type="application/pdf" />` : ''}
+      </div>
+    </div>
+  `;
+
+  document.getElementById('paper-view').innerHTML = `
+    <div class="title-row">
+      <h1>${escapeHtml(fm.title || '(untitled)')}</h1>
+      <div style="display:flex; gap:6px; flex-shrink:0;">
+        <button type="button" class="edit-btn" onclick="copyBibtex()" id="cite-btn" title="Copy BibTeX entry to clipboard">Cite</button>
+        <button type="button" class="edit-btn" onclick="openEditModal()">Edit</button>
+        <button type="button" class="delete-btn" onclick="deletePaper()">Delete</button>
+      </div>
+    </div>
+    <div class="meta-row">${metaRow}</div>
+    <div class="tag-row">${tagsHtml}</div>
+    ${aiButtons ? `<div style="margin-bottom: 18px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">${aiButtons} <span id="ai-summary-status" class="hint"></span></div>` : ''}
+    <div class="paper-body">${bodyHtml}</div>
+    ${pdfAreaHtml}
+  `;
+
+  // Drag-and-drop PDF upload anywhere in the PDF area
+  const pdfArea = document.querySelector('.pdf-area');
+  if (pdfArea) {
+    pdfArea.addEventListener('dragover', (e) => { e.preventDefault(); pdfArea.style.background = 'var(--bg-hover)'; });
+    pdfArea.addEventListener('dragleave', () => { pdfArea.style.background = ''; });
+    pdfArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      pdfArea.style.background = '';
+      const file = e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file && file.type === 'application/pdf') uploadPdfFile(file);
+    });
+  }
+
+  // Auto-resume polling if a deep-summary job is already running for this paper
+  // (e.g., user navigated away and came back). This is what makes the background
+  // pattern useful — the UI keeps the user informed even after a page reload.
+  if (aiEnabled() && hasPdf) {
+    jsonFetch('/api/summarize-pdf/status?slug=' + encodeURIComponent(slug))
+      .then(r => {
+        if (r.ok && r.data && r.data.status === 'running' && ACTIVE_SLUG === slug) {
+          startDeepSummaryPolling(slug);
+        }
+      })
+      .catch(() => {});
+  }
+}
+
+async function deletePaper() {
+  if (!ACTIVE_SLUG) return;
+  const title = (ACTIVE_PAPER && ACTIVE_PAPER.frontmatter && ACTIVE_PAPER.frontmatter.title) || ACTIVE_SLUG;
+  if (!confirm(`Delete "${title}"?\n\nThis removes the markdown file from your papers/ folder. It cannot be undone from the app (but you may be able to recover it from your Mac's Trash).`)) {
+    return;
+  }
+  const result = await jsonFetch('/api/paper/' + encodeURIComponent(ACTIVE_SLUG), { method: 'DELETE' });
+  if (!result.ok) {
+    alert('Could not delete: ' + (result.error || (result.data && result.data.error) || ('HTTP ' + result.status)));
+    return;
+  }
+  ACTIVE_SLUG = null;
+  ACTIVE_PAPER = null;
+  document.getElementById('paper-view').innerHTML = `
+    <div class="placeholder">
+      <div class="big">🗑️</div>
+      <div>Paper deleted. Pick another one from the list, or add a new one.</div>
+    </div>
+  `;
+  await loadPapers();
+}
+
+// ============================================================
+// Modal — new + edit paper
+// ============================================================
+function setModalMode(mode) {
+  const isEdit = mode === 'edit';
+  document.getElementById('modal-title').textContent = isEdit ? 'Edit paper' : 'Add a paper';
+  document.getElementById('modal-sub').textContent = isEdit
+    ? 'Your existing notes are preserved.'
+    : 'Fields are optional except title.';
+  document.getElementById('submit-btn').textContent  = isEdit ? 'Save changes' : 'Add paper';
+  document.getElementById('create-fields').style.display = isEdit ? 'none' : '';
+  document.getElementById('edit-fields').style.display   = isEdit ? '' : 'none';
+  document.getElementById('quick-add-row').style.display = isEdit ? 'none' : '';
+  // Clear quick-add state when switching modes
+  document.getElementById('f-quick').value = '';
+  document.getElementById('quick-add-status').textContent = '';
+  document.getElementById('quick-add-status').className = 'hint';
+}
+
+function openCreateModal() {
+  EDITING_SLUG = null;
+  document.getElementById('paper-form').reset();
+  document.getElementById('form-error').textContent = '';
+  setModalMode('create');
+  document.getElementById('modal-backdrop').classList.add('open');
+  setTimeout(() => document.getElementById('f-title').focus(), 60);
+}
+
+function openEditModal() {
+  if (!ACTIVE_SLUG || !ACTIVE_PAPER) return;
+  EDITING_SLUG = ACTIVE_SLUG;
+  const fm = ACTIVE_PAPER.frontmatter || {};
+  const body = ACTIVE_PAPER.body || '';
+
+  const f = document.getElementById('paper-form');
+  f.reset();
+  f['title'].value   = fm.title || '';
+  f['year'].value    = fm.year != null ? fm.year : '';
+  f['venue'].value   = fm.venue || '';
+  f['authors'].value = asArray(fm.authors).join(', ');
+  f['url'].value     = fm.url || '';
+  f['doi'].value     = fm.doi || '';
+  f['tags'].value    = asArray(fm.tags).join(', ');
+  f['status'].value  = fm.status || 'to-read';
+  f['rating'].value  = String(fm.rating || 0);
+  f['body'].value    = body;
+
+  document.getElementById('form-error').textContent = '';
+  setModalMode('edit');
+  document.getElementById('modal-backdrop').classList.add('open');
+  setTimeout(() => document.getElementById('f-title').focus(), 60);
+}
+
+function closeModal() {
+  document.getElementById('modal-backdrop').classList.remove('open');
+  document.getElementById('paper-form').reset();
+  EDITING_SLUG = null;
+}
+
+document.getElementById('new-btn').addEventListener('click', openCreateModal);
+document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+  if (e.target.id === 'modal-backdrop') closeModal();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeModal();
+});
+
+// ============================================================
+// Quick-add: paste arXiv/DOI, fetch metadata, fill form
+// ============================================================
+async function runQuickAdd() {
+  const input = document.getElementById('f-quick');
+  const status = document.getElementById('quick-add-status');
+  const btn = document.getElementById('quick-add-btn');
+  const query = input.value.trim();
+  if (!query) {
+    status.textContent = 'Paste an arXiv link or DOI first.';
+    status.className = 'hint err';
+    return;
+  }
+  status.textContent = 'Fetching…';
+  status.className = 'hint loading';
+  btn.disabled = true;
+  try {
+    const result = await jsonFetch('/api/fetch-metadata', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query }),
+    });
+    if (!result.ok) {
+      status.textContent = result.error || (result.data && result.data.error) || 'Could not fetch metadata.';
+      status.className = 'hint err';
+      return;
+    }
+    const m = result.data;
+    const f = document.getElementById('paper-form');
+    if (m.title)         f['title'].value   = m.title;
+    if (m.year != null)  f['year'].value    = m.year;
+    if (m.venue)         f['venue'].value   = m.venue;
+    if (m.authors)       f['authors'].value = m.authors.join(', ');
+    if (m.url)           f['url'].value     = m.url;
+    if (m.doi)           f['doi'].value     = m.doi;
+    if (m.summary && f['summary']) f['summary'].value = m.summary;
+    status.textContent = `Loaded from ${m.source}. Review/edit, then click Add paper.`;
+    status.className = 'hint ok';
+    // If AI is enabled and we got an abstract, also reveal the manual button
+    // (in case the auto-summarize below fails or the user wants to re-run it).
+    const hasAbstract = !!(f['summary'].value || '').trim();
+    document.getElementById('quick-add-ai-row').style.display =
+      (aiEnabled() && hasAbstract) ? '' : 'none';
+
+    // Auto-summarize: if AI is on and we got an abstract, immediately
+    // run it through Ollama and replace the TL;DR with a one-sentence summary.
+    if (aiEnabled() && hasAbstract) {
+      status.textContent = 'Loaded. Summarizing with AI...';
+      status.className = 'hint loading';
+      const aiRes = await aiSummarize(f['summary'].value);
+      if (aiRes.ok) {
+        f['summary'].value = aiRes.data.summary;
+        status.textContent = `Loaded + summarized (${aiRes.data.model}). Review, then click Add paper.`;
+        status.className = 'hint ok';
+      } else {
+        // Keep the raw abstract. Tell the user why AI didn't run.
+        const why = aiRes.error || (aiRes.data && aiRes.data.error) || ('HTTP ' + aiRes.status);
+        status.textContent = `Loaded. AI summary failed (${why.split('.')[0]}). Using raw abstract — click the ✨ button to retry.`;
+        status.className = 'hint err';
+      }
+    }
+  } catch (err) {
+    console.error('Quick-add error:', err);
+    status.textContent = 'Unexpected error: ' + err.message;
+    status.className = 'hint err';
+  } finally {
+    btn.disabled = false;
+  }
+}
+document.getElementById('quick-add-btn').addEventListener('click', runQuickAdd);
+document.getElementById('f-quick').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); runQuickAdd(); }
+});
+
+// ============================================================
+// Settings: AI toggle + model name (persisted in localStorage)
+// ============================================================
+const LS_AI_ENABLED = 'rl.ai.enabled';
+const LS_AI_MODEL   = 'rl.ai.model';
+
+function aiEnabled() { return localStorage.getItem(LS_AI_ENABLED) === '1'; }
+function aiModel()   { return localStorage.getItem(LS_AI_MODEL) || ''; }
+
+function applyAiVisibility() {
+  // Quick-add AI button only shows when there's an abstract to summarize
+  // AND AI is enabled. We re-check that in runQuickAdd after a successful fetch.
+  const on = aiEnabled();
+  document.getElementById('settings-panel').classList.toggle('ai-on', on);
+  // Paper view's AI button is added in openPaper based on aiEnabled()
+}
+
+(function initSettings() {
+  const toggle    = document.getElementById('settings-toggle');
+  const panel     = document.getElementById('settings-panel');
+  const chevron   = document.getElementById('settings-chevron');
+  const enabled   = document.getElementById('ai-enabled');
+  const modelInp  = document.getElementById('ai-model');
+  const statusEl  = document.getElementById('ai-status');
+
+  toggle.addEventListener('click', () => {
+    panel.classList.toggle('open');
+    toggle.classList.toggle('open', panel.classList.contains('open'));
+    chevron.textContent = panel.classList.contains('open') ? '▾' : '▸';
+  });
+
+  enabled.checked = aiEnabled();
+  modelInp.value  = aiModel();
+
+  enabled.addEventListener('change', () => {
+    localStorage.setItem(LS_AI_ENABLED, enabled.checked ? '1' : '0');
+    applyAiVisibility();
+    if (enabled.checked) {
+      statusEl.textContent = 'Enabled. Buttons appear when there\'s text to summarize.';
+      statusEl.className = 'ai-status ok';
+    } else {
+      statusEl.textContent = 'Disabled. AI buttons are hidden everywhere.';
+      statusEl.className = 'ai-status';
+    }
+    // Re-render the open paper so the AI button appears/disappears
+    if (ACTIVE_SLUG) openPaper(ACTIVE_SLUG);
+  });
+  modelInp.addEventListener('change', () => {
+    localStorage.setItem(LS_AI_MODEL, modelInp.value.trim());
+  });
+
+  applyAiVisibility();
+})();
+
+// ============================================================
+// Summarize: call /api/summarize via Ollama
+// ============================================================
+async function aiSummarize(text) {
+  return jsonFetch('/api/summarize', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, model: aiModel() || undefined }),
+  });
+}
+
+// Quick-add modal: summarize the abstract we just fetched
+document.getElementById('quick-add-ai-btn').addEventListener('click', async () => {
+  const f = document.getElementById('paper-form');
+  const abstract = (f['summary'].value || '').trim();
+  const status = document.getElementById('quick-add-status');
+  const btn = document.getElementById('quick-add-ai-btn');
+  if (!abstract) {
+    status.textContent = 'Fetch an abstract first, then summarize.';
+    status.className = 'hint err';
+    return;
+  }
+  btn.disabled = true;
+  const oldText = btn.innerHTML;
+  btn.innerHTML = '<span class="spark">✨</span> Summarizing…';
+  status.textContent = 'Asking Ollama (this can take 5–30s the first time)...';
+  status.className = 'hint loading';
+  const result = await aiSummarize(abstract);
+  btn.disabled = false;
+  btn.innerHTML = oldText;
+  if (!result.ok) {
+    const msg = result.error || (result.data && result.data.error) || ('HTTP ' + result.status);
+    status.textContent = msg;
+    status.className = 'hint err';
+    return;
+  }
+  f['summary'].value = result.data.summary;
+  status.textContent = `Summarized with ${result.data.model}. Review, then click Add paper.`;
+  status.className = 'hint ok';
+});
+
+// Paper view: summarize current paper body, write into the file's TL;DR
+async function summarizeCurrentPaper() {
+  if (!ACTIVE_SLUG || !ACTIVE_PAPER) return;
+  const fm = ACTIVE_PAPER.frontmatter || {};
+  const body = ACTIVE_PAPER.body || '';
+  const btn = document.getElementById('ai-summary-btn');
+  const statusEl = document.getElementById('ai-summary-status');
+  if (!body.trim()) {
+    statusEl.textContent = 'Nothing to summarize — this paper has an empty body.';
+    statusEl.className = 'hint err';
+    return;
+  }
+  btn.disabled = true;
+  const oldText = btn.innerHTML;
+  btn.innerHTML = '<span class="spark">✨</span> Summarizing…';
+  statusEl.textContent = 'Asking Ollama...';
+  statusEl.className = 'hint loading';
+
+  const result = await aiSummarize(body);
+  btn.disabled = false;
+  btn.innerHTML = oldText;
+  if (!result.ok) {
+    statusEl.textContent = result.error || (result.data && result.data.error) || ('HTTP ' + result.status);
+    statusEl.className = 'hint err';
+    return;
+  }
+  const summary = result.data.summary;
+
+  // Insert/replace a "## TL;DR (AI)" section at the top of the body, preserving everything else.
+  const lines = body.split('\n');
+  const newSection = [`## TL;DR (AI)`, summary, ''];
+  // Strip an existing AI TL;DR section if present
+  let stripped = body;
+  const aiBlockRe = /^## TL;DR \(AI\)\s*\n[\s\S]*?(?=\n##|\n#|$)/m;
+  stripped = stripped.replace(aiBlockRe, '').trimStart();
+  // Find the spot after the first H1 (the title) to insert
+  const h1Match = stripped.match(/^# .*\n/);
+  let newBody;
+  if (h1Match) {
+    const idx = h1Match.index + h1Match[0].length;
+    newBody = stripped.slice(0, idx) + '\n' + newSection.join('\n') + '\n' + stripped.slice(idx).trimStart();
+  } else {
+    newBody = newSection.join('\n') + '\n' + stripped;
+  }
+
+  // PUT it back to the server, preserving everything else
+  const payload = {
+    title: fm.title,
+    year: fm.year,
+    venue: fm.venue || '',
+    authors: asArray(fm.authors),
+    url: fm.url || '',
+    doi: fm.doi || '',
+    tags: asArray(fm.tags),
+    status: fm.status || 'to-read',
+    rating: fm.rating || 0,
+    body: newBody,
+  };
+  const saveResult = await jsonFetch('/api/paper/' + encodeURIComponent(ACTIVE_SLUG), {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!saveResult.ok) {
+    statusEl.textContent = 'Saved summary but could not write to file: ' + (saveResult.error || saveResult.status);
+    statusEl.className = 'hint err';
+    return;
+  }
+  statusEl.textContent = `Added "## TL;DR (AI)" section. Model: ${result.data.model}`;
+  statusEl.className = 'hint ok';
+  // Reload the paper so the new section renders
+  setTimeout(() => openPaper(ACTIVE_SLUG), 400);
+}
+
+// Paper view: deep summary from the attached PDF.
+// Runs as a BACKGROUND JOB on the server — safe to close the page or navigate
+// away. Server writes the result directly into the markdown file when done;
+// we poll the status endpoint to update the UI in real time.
+let _deepSummaryPoller = null;
+
+async function deepSummarizePdf() {
+  if (!ACTIVE_SLUG || !ACTIVE_PAPER) return;
+  const slug = ACTIVE_SLUG;
+  const statusEl = document.getElementById('ai-summary-status');
+  const btn = document.getElementById('ai-deep-btn');
+
+  if (!ACTIVE_PAPER.has_pdf) {
+    if (statusEl) {
+      statusEl.textContent = 'Attach a PDF first (upload above).';
+      statusEl.className = 'hint err';
+    }
+    return;
+  }
+
+  if (btn) btn.disabled = true;
+  if (statusEl) {
+    statusEl.textContent = 'Starting background summary…';
+    statusEl.className = 'hint loading';
+  }
+
+  const result = await jsonFetch('/api/summarize-pdf', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      slug,
+      target_words: 150,
+      model: aiModel() || undefined,
+    }),
+  });
+
+  if (!result.ok) {
+    if (statusEl) {
+      statusEl.textContent = result.error || (result.data && result.data.error) || ('HTTP ' + result.status);
+      statusEl.className = 'hint err';
+    }
+    if (btn) btn.disabled = false;
+    return;
+  }
+
+  startDeepSummaryPolling(slug);
+}
+
+// Poll the server for status updates on a backgrounded summary job.
+// Safe to navigate away — when you come back, openPaper() will resume polling
+// if a job is still running for the open paper.
+function startDeepSummaryPolling(slug) {
+  // Cancel any previous poller (we only watch one paper at a time)
+  if (_deepSummaryPoller) {
+    clearInterval(_deepSummaryPoller);
+    _deepSummaryPoller = null;
+  }
+  const tick = async () => {
+    if (ACTIVE_SLUG !== slug) {
+      // user navigated away; stop polling. Job continues server-side.
+      clearInterval(_deepSummaryPoller);
+      _deepSummaryPoller = null;
+      return;
+    }
+    const r = await jsonFetch('/api/summarize-pdf/status?slug=' + encodeURIComponent(slug));
+    if (!r.ok) return;
+    const data = r.data;
+    const statusEl = document.getElementById('ai-summary-status');
+    const btn = document.getElementById('ai-deep-btn');
+
+    if (data.status === 'running') {
+      const elapsed = data.started ? Math.floor(Date.now()/1000 - data.started) : 0;
+      if (statusEl) {
+        statusEl.textContent = `Summarizing in background (${elapsed}s elapsed). You can close this page — it'll save when done.`;
+        statusEl.className = 'hint loading';
+      }
+      if (btn) btn.disabled = true;
+      return;
+    }
+    // Terminal states: done | error | idle
+    clearInterval(_deepSummaryPoller);
+    _deepSummaryPoller = null;
+    if (btn) btn.disabled = false;
+
+    if (data.status === 'done') {
+      if (statusEl) {
+        statusEl.textContent = `Done. Reloading paper…`;
+        statusEl.className = 'hint ok';
+      }
+      setTimeout(() => openPaper(slug), 300);
+    } else if (data.status === 'error') {
+      if (statusEl) {
+        statusEl.textContent = data.error || 'Summary failed.';
+        statusEl.className = 'hint err';
+      }
+    }
+  };
+  tick();  // run once immediately
+  _deepSummaryPoller = setInterval(tick, 3000);
+}
+
+// ============================================================
+// PDF attachment management
+// ============================================================
+async function uploadPdf(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  await uploadPdfFile(file);
+}
+
+async function uploadPdfFile(file) {
+  if (!ACTIVE_SLUG) return;
+  const statusEl = document.getElementById('pdf-status');
+  if (file.size > 100 * 1024 * 1024) {
+    statusEl.textContent = 'File too large (max 100 MB)';
+    statusEl.style.color = 'var(--danger)';
+    return;
+  }
+  if (file.type && file.type !== 'application/pdf') {
+    statusEl.textContent = 'Not a PDF';
+    statusEl.style.color = 'var(--danger)';
+    return;
+  }
+  statusEl.textContent = `Uploading ${(file.size / 1024 / 1024).toFixed(1)} MB…`;
+  statusEl.style.color = 'var(--text-secondary)';
+  try {
+    const res = await fetch('/api/paper/' + encodeURIComponent(ACTIVE_SLUG) + '/pdf', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/pdf' },
+      body: file,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      statusEl.textContent = data.error || ('HTTP ' + res.status);
+      statusEl.style.color = 'var(--danger)';
+      return;
+    }
+    statusEl.textContent = 'Uploaded.';
+    statusEl.style.color = 'rgb(44, 94, 75)';
+    // Reload the paper so the viewer + deep-summary button appear
+    setTimeout(() => openPaper(ACTIVE_SLUG), 300);
+  } catch (err) {
+    console.error('PDF upload error', err);
+    statusEl.textContent = 'Upload failed: ' + err.message;
+    statusEl.style.color = 'var(--danger)';
+  }
+}
+
+async function deletePdf() {
+  if (!ACTIVE_SLUG) return;
+  if (!confirm('Remove the attached PDF from this paper?')) return;
+  const result = await jsonFetch('/api/paper/' + encodeURIComponent(ACTIVE_SLUG) + '/pdf', {
+    method: 'DELETE',
+  });
+  if (!result.ok) {
+    alert('Could not delete: ' + (result.error || (result.data && result.data.error) || ('HTTP ' + result.status)));
+    return;
+  }
+  setTimeout(() => openPaper(ACTIVE_SLUG), 200);
+}
+
+function togglePdfView() {
+  const wrap = document.getElementById('pdf-embed-wrap');
+  const btn = document.getElementById('pdf-toggle-btn');
+  wrap.classList.toggle('open');
+  btn.textContent = wrap.classList.contains('open') ? 'Hide PDF' : 'Show PDF';
+}
+
+// ============================================================
+// Cite — copy this paper's BibTeX entry to the clipboard
+// ============================================================
+async function copyBibtex() {
+  if (!ACTIVE_SLUG) return;
+  const btn = document.getElementById('cite-btn');
+  const orig = btn.textContent;
+  try {
+    const res = await fetch('/api/paper/' + encodeURIComponent(ACTIVE_SLUG) + '/bibtex');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const text = await res.text();
+
+    // Modern path
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      // Fallback for older browsers / non-https origins
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    btn.textContent = 'Copied!';
+  } catch (err) {
+    console.error('copyBibtex failed', err);
+    btn.textContent = 'Failed';
+    // Last-ditch: open the BibTeX in a popup so the user can copy manually
+    try {
+      const w = window.open('', '_blank', 'width=600,height=400');
+      if (w) {
+        w.document.title = 'BibTeX';
+        w.document.body.style.fontFamily = 'monospace';
+        w.document.body.style.whiteSpace = 'pre';
+        w.document.body.style.padding = '20px';
+        const res = await fetch('/api/paper/' + encodeURIComponent(ACTIVE_SLUG) + '/bibtex');
+        w.document.body.textContent = await res.text();
+      }
+    } catch (_) {}
+  }
+  setTimeout(() => { btn.textContent = orig; }, 1600);
+}
+
+
+// Re-render the list whenever the user changes a filter, the search box,
+// or the sort dropdown. Without these the UI looked correct but never updated.
+['search', 'filter-status', 'filter-tag', 'sort'].forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener('input', render);
+  el.addEventListener('change', render);
+});
+
+// Mobile menu toggle
+document.getElementById('menu-btn').addEventListener('click', () => {
+  document.getElementById('sidebar').classList.toggle('open');
+});
+// Auto-close mobile sidebar when picking a paper
+document.getElementById('paper-list').addEventListener('click', () => {
+  if (window.matchMedia('(max-width: 760px)').matches) {
+    document.getElementById('sidebar').classList.remove('open');
+  }
+});
+
+// ============================================================
+// Robust JSON fetch
+// ============================================================
+async function jsonFetch(url, options) {
+  let res;
+  try {
+    res = await fetch(url, options);
+  } catch (networkErr) {
+    console.error('fetch() rejected for', url, networkErr);
+    return { ok: false, status: 0, data: null, raw: '',
+             error: 'Could not reach the server (' + networkErr.message + ')' };
+  }
+  let raw = '';
+  try { raw = await res.text(); }
+  catch (e) { console.error('Could not read response body:', e); }
+  let data = null;
+  if (raw) {
+    try { data = JSON.parse(raw); }
+    catch (parseErr) {
+      console.error('Server returned non-JSON response. Raw body:', raw);
+      return { ok: false, status: res.status, data: null, raw,
+               error: 'Server returned non-JSON response (status ' + res.status + ').' +
+                      ' First 200 chars: ' + raw.slice(0, 200) };
+    }
+  }
+  return { ok: res.ok, status: res.status, data: data || {}, raw, error: null };
+}
+
+async function submitPaper(e) {
+  e.preventDefault();
+  const errEl = document.getElementById('form-error');
+  const btn = document.getElementById('submit-btn');
+  errEl.textContent = '';
+
+  const f = document.getElementById('paper-form');
+  const splitCsv = s => (s || '').split(',').map(x => x.trim()).filter(Boolean);
+  const isEdit = EDITING_SLUG !== null;
+
+  const payload = {
+    title:   f['title'].value.trim(),
+    year:    f['year'].value ? parseInt(f['year'].value, 10) : null,
+    venue:   f['venue'].value.trim(),
+    authors: splitCsv(f['authors'].value),
+    url:     f['url'].value.trim(),
+    doi:     f['doi'].value.trim(),
+    tags:    splitCsv(f['tags'].value),
+    status:  f['status'].value,
+    rating:  parseInt(f['rating'].value, 10) || 0,
+  };
+  if (isEdit) {
+    payload.body = f['body'].value;
+  } else {
+    payload.summary = f['summary'].value.trim();
+    payload.notes   = f['notes'].value.trim();
+  }
+  if (!payload.title) { errEl.textContent = 'Title is required.'; return false; }
+
+  const url = isEdit
+    ? '/api/paper/' + encodeURIComponent(EDITING_SLUG)
+    : '/api/paper';
+  const method = isEdit ? 'PUT' : 'POST';
+  const savingLabel = isEdit ? 'Saving…' : 'Adding…';
+  const defaultLabel = isEdit ? 'Save changes' : 'Add paper';
+
+  btn.disabled = true;
+  btn.textContent = savingLabel;
+  try {
+    console.log('Submitting', method, url, payload);
+    const result = await jsonFetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!result.ok) {
+      const msg = result.error
+        || (result.data && (result.data.error || result.data.detail))
+        || ('HTTP ' + result.status);
+      errEl.textContent = msg;
+      console.error('Submit failed:', result);
+      return false;
+    }
+    const data = result.data;
+    const slugToOpen = data.slug || EDITING_SLUG;
+    closeModal();
+    try { await loadPapers();    } catch (e) { console.error('loadPapers after save failed:', e); }
+    try { await openPaper(slugToOpen); } catch (e) { console.error('openPaper after save failed:', e); }
+  } catch (err) {
+    console.error('Paper submit failed (unexpected):', err);
+    errEl.textContent = 'Unexpected error: ' + err.message + ' (see browser console)';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = defaultLabel;
+  }
+  return false;
+}
+
+loadPapers();
+</script>
+</body>
+</html>

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Reading Log — Set up Ollama for AI summaries</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root {
+    --bg: #fafaf7;
+    --panel: #ffffff;
+    --text: rgb(55, 53, 47);
+    --muted: rgba(55, 53, 47, 0.65);
+    --tertiary: rgba(55, 53, 47, 0.4);
+    --border: rgba(55, 53, 47, 0.09);
+    --accent: rgb(35, 131, 226);
+    --bg-input: #f1f1ef;
+    --warn-bg: rgb(253, 236, 200);
+    --warn-fg: rgb(117, 85, 43);
+    --ok-bg: rgb(219, 237, 219);
+    --ok-fg: rgb(44, 94, 75);
+    --info-bg: rgb(211, 229, 239);
+    --info-fg: rgb(34, 78, 105);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+    color: var(--text); background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 60px 32px 80px 32px; }
+  .header { text-align: center; margin-bottom: 40px; }
+  .header .emoji { font-size: 48px; line-height: 1; margin-bottom: 16px; }
+  h1 { font-size: 36px; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 8px 0; }
+  .subtitle { color: var(--muted); font-size: 16px; max-width: 50ch; margin: 0 auto; }
+
+  .callout {
+    background: var(--info-bg); color: var(--info-fg);
+    padding: 14px 18px; border-radius: 6px;
+    margin-bottom: 32px; font-size: 14px;
+  }
+  .callout strong { font-weight: 600; }
+
+  .pre-section { margin-bottom: 40px; }
+  .pre-section h2 {
+    font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--text); font-weight: 600; margin-bottom: 4px;
+  }
+  .pre-section p { color: var(--muted); margin: 0; font-size: 14px; }
+
+  .step {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; padding: 22px 26px;
+    margin-bottom: 14px;
+    display: grid; grid-template-columns: 32px 1fr; gap: 16px;
+    align-items: start;
+  }
+  .step .num {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--accent); color: white;
+    font-weight: 600; font-size: 13px;
+    display: flex; align-items: center; justify-content: center;
+    margin-top: 2px;
+  }
+  .step h3 { margin: 0 0 6px 0; font-size: 17px; font-weight: 600; }
+  .step p { margin: 0 0 10px 0; color: var(--text); font-size: 14.5px; }
+  .step .hint { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .step code {
+    background: var(--bg-input); padding: 1px 6px; border-radius: 3px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.9em;
+  }
+  .step pre {
+    background: #1f1f1f; color: #f4f4f4;
+    padding: 12px 16px; border-radius: 6px;
+    overflow-x: auto; margin: 8px 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px; line-height: 1.55;
+  }
+  .step .or {
+    display: inline-block; font-size: 11px;
+    background: var(--bg-input); color: var(--muted);
+    padding: 1px 8px; border-radius: 999px;
+    margin: 8px 0 4px 0;
+    text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600;
+  }
+  .step a { color: var(--accent); }
+
+  .success {
+    margin-top: 36px;
+    background: var(--ok-bg); color: var(--ok-fg);
+    padding: 18px 22px; border-radius: 8px;
+    text-align: center;
+  }
+  .success .emoji { font-size: 24px; margin-right: 8px; }
+  .success strong { font-weight: 600; }
+  .success p { margin: 6px 0 0 0; font-size: 14px; opacity: 0.9; }
+
+  details {
+    margin-top: 14px; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 14px 18px; font-size: 14px;
+  }
+  details summary {
+    cursor: pointer; font-weight: 600; color: var(--muted);
+    list-style: none;
+  }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::before { content: "▸"; margin-right: 8px; color: var(--tertiary); }
+  details[open] summary::before { content: "▾"; }
+  details[open] { padding-bottom: 18px; }
+  details ul { padding-left: 20px; margin: 12px 0 0 0; }
+  details li { margin: 6px 0; line-height: 1.55; }
+  details code {
+    background: var(--bg-input); padding: 1px 6px; border-radius: 3px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em;
+  }
+
+  .model-tbl {
+    width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13.5px;
+  }
+  .model-tbl th, .model-tbl td {
+    text-align: left; padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .model-tbl th { font-weight: 600; color: var(--muted); }
+  .model-tbl td code { background: var(--bg-input); padding: 1px 5px; border-radius: 3px;
+                       font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+
+  .footer {
+    text-align: center; color: var(--tertiary);
+    font-size: 12px; margin-top: 48px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div class="emoji">✨</div>
+    <h1>Set up AI summaries</h1>
+    <div class="subtitle">
+      Optional. Five-minute install. Runs entirely on your Mac &mdash; no API keys, no cost, no data leaves your computer.
+    </div>
+  </div>
+
+  <div class="callout">
+    <strong>What is Ollama?</strong> It's a free tool that runs language models locally on your Mac. The reading log talks to it on your local network (<code>localhost:11434</code>) to generate paper summaries. Nothing is ever sent to a cloud service.
+  </div>
+
+  <div class="pre-section">
+    <h2>What you'll do</h2>
+    <p>Install Ollama → start it → download one small model → tick a box in the reading log. Done.</p>
+  </div>
+
+  <div class="step">
+    <div class="num">1</div>
+    <div>
+      <h3>Install Ollama</h3>
+      <p>Two ways. Pick whichever feels easier.</p>
+
+      <p style="margin-top:14px;"><strong>If you use Homebrew:</strong></p>
+      <pre>brew install ollama</pre>
+      <div class="hint">Open Terminal, paste that command, press Return. Takes about 30 seconds.</div>
+
+      <div class="or">or</div>
+      <p style="margin-top:6px;"><strong>If you'd rather download an installer:</strong></p>
+      <p style="margin-top:0;">Go to <a href="https://ollama.com/download" target="_blank" rel="noopener">ollama.com/download</a>, click the macOS button, drag the app to Applications. The app installs a menu-bar icon.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="num">2</div>
+    <div>
+      <h3>Start it running in the background</h3>
+      <p>This makes Ollama start automatically and keep running 24/7. Even when you're not using it, it sits idle and uses essentially no resources (~150 MB RAM, 0% CPU).</p>
+
+      <p style="margin-top:14px;"><strong>If you installed with Homebrew:</strong></p>
+      <pre>brew services start ollama</pre>
+      <div class="hint">Set it once. Auto-starts every time you log in. To stop later: <code>brew services stop ollama</code></div>
+
+      <div class="or">or, if you installed the app</div>
+      <p style="margin-top:6px;">Open the Ollama app from your Applications folder. A llama icon appears in your menu bar. It runs in the background from then on.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="num">3</div>
+    <div>
+      <h3>Download a model</h3>
+      <p>The reading log defaults to <code>llama3.2:3b</code>, which is small, fast, and good enough for paper summaries. Run this once in Terminal:</p>
+      <pre>ollama pull llama3.2:3b</pre>
+      <div class="hint">~2 GB download. Takes 1&ndash;3 minutes on home internet. You only do this once.</div>
+
+      <details style="margin-top:16px;">
+        <summary>Want a different model?</summary>
+        <p style="margin-top:10px;">All of these work. Smaller = faster + less RAM. Larger = better-quality summaries but slower:</p>
+        <table class="model-tbl">
+          <tr><th>Model</th><th>Size</th><th>Good for</th></tr>
+          <tr><td><code>qwen2.5:1.5b</code></td><td>~1 GB</td><td>Tiny Macs, fastest</td></tr>
+          <tr><td><code>gemma2:2b</code></td><td>~1.6 GB</td><td>Quick and competent</td></tr>
+          <tr><td><code>llama3.2:3b</code></td><td>~2 GB</td><td><strong>Default recommendation</strong></td></tr>
+          <tr><td><code>llama3.1:8b</code></td><td>~4.7 GB</td><td>Notably better summaries, 16+ GB RAM Mac</td></tr>
+          <tr><td><code>qwen2.5:14b</code></td><td>~9 GB</td><td>Best quality, only on M-series with &ge;32 GB RAM</td></tr>
+        </table>
+        <p style="margin-top:10px;">Pull whichever, then enter its name in the reading log's Settings panel under "Model".</p>
+      </details>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="num">4</div>
+    <div>
+      <h3>Enable AI in the reading log</h3>
+      <p>Open the reading log in your browser (<a href="http://127.0.0.1:8000" target="_blank">http://127.0.0.1:8000</a>). At the bottom of the sidebar, click <strong>⚙ Settings</strong>, then tick <strong>Enable AI summaries (Ollama)</strong>.</p>
+      <div class="hint">If the model field is blank, leave it &mdash; <code>llama3.2:3b</code> is the default. Type a different model name there if you pulled one.</div>
+    </div>
+  </div>
+
+  <div class="success">
+    <span class="emoji">✓</span><strong>You're set up.</strong>
+    <p>Add a paper via the quick-add field and the abstract gets auto-summarized to one sentence. Attach a PDF and click "Deep summary" for a ~150-word overview of the whole paper.</p>
+  </div>
+
+  <details>
+    <summary>It's not working &mdash; help me debug</summary>
+    <ul>
+      <li><strong>"Could not reach Ollama on localhost:11434"</strong> &mdash; Ollama isn't running. If you installed via Homebrew: <code>brew services start ollama</code>. If you installed the app: open it from Applications.</li>
+      <li><strong>Check it's alive:</strong> <code>curl http://localhost:11434</code> in Terminal &mdash; should say "Ollama is running". If not, the service isn't up.</li>
+      <li><strong>"model not found"</strong> &mdash; you haven't pulled the model the reading log is asking for. <code>ollama pull llama3.2:3b</code> (or whatever's in the Settings field).</li>
+      <li><strong>List what models you have:</strong> <code>ollama list</code>.</li>
+      <li><strong>Summaries are very slow (&gt;60 sec)</strong> &mdash; first summary always is, because Ollama loads the model into RAM. Subsequent ones are 5&ndash;15 seconds. If it's consistently slow, try a smaller model (e.g. <code>gemma2:2b</code>).</li>
+      <li><strong>Mac fan spins up</strong> &mdash; normal during a summary, normal to die down within seconds of finishing. The model unloads after ~5 minutes of no use.</li>
+      <li><strong>Deep summary says "pypdf not installed"</strong> &mdash; run <code>pip3 install pypdf</code> (or <code>pip3 install --break-system-packages pypdf</code> on newer macOS). This package extracts text from PDF files.</li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>How much will this cost me? (Spoiler: nothing.)</summary>
+    <ul>
+      <li><strong>Money:</strong> $0. Ollama and all the models are free open-source.</li>
+      <li><strong>Internet:</strong> ~2 GB once to download the model. After that, nothing &mdash; summaries are computed locally.</li>
+      <li><strong>RAM (idle):</strong> ~150 MB while the daemon sits waiting. Same league as iCloud sync or Dropbox.</li>
+      <li><strong>RAM (during a summary):</strong> +2&ndash;3 GB while the model is loaded. Frees up ~5 minutes after the last summary.</li>
+      <li><strong>Battery:</strong> negligible when idle. A 30-second CPU spike per summary &mdash; same as opening a heavy webpage.</li>
+      <li><strong>Privacy:</strong> nothing ever leaves your Mac. The reading log's server talks to Ollama at <code>localhost:11434</code> only.</li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>Turn AI off (without uninstalling)</summary>
+    <p>Just untick the box in Settings. All AI buttons disappear; everything else works the same. Any AI summaries you already generated stay in your markdown files (they're labeled <code>## Deep summary (AI)</code> so you can tell them apart from your own notes).</p>
+    <p>To uninstall Ollama completely: <code>brew services stop ollama && brew uninstall ollama</code>, plus delete <code>~/.ollama</code> to remove the downloaded models.</p>
+  </details>
+
+  <div class="footer">You can close this page. Open your reading log and try the ✨ buttons.</div>
+</div>
+</body>
+</html>
